@@ -1,36 +1,50 @@
-"""Prompt-formula entry built from lock, style, and scene blocks."""
+"""Reusable same-face image prompt formula."""
 
-LOCK_BLOCK = "LOCK: same woman, 32, oval face, dark bob with left side part, amber eyes, small mole below left lip, beige trench coat."
-STYLE_BLOCK = "STYLE: soft 35mm photo, warm daylight from camera-left, muted teal-and-cream palette, shallow depth of field."
-TEMPLATE_LINE = "TEMPLATE: [LOCK] + [STYLE] + [SCENE: place/action] + [WARDROBE CHANGE: none unless listed] + [CAMERA: eye-level, 50mm]. Negative: no new face, no hairstyle change, no extra people, no text."
-SCENE_LINES = [
-    "SCENE 1: [LOCK][STYLE] reading in a sunlit library.",
-    "SCENE 2: [LOCK][STYLE] holding an umbrella at a rainy market.",
-    "SCENE 3: [LOCK][STYLE] laughing on a rooftop at golden hour.",
+import os
+
+LOCK_BLOCK = (
+    "Mara, 30, oval face, copper bob, green eyes, mole on left cheek, "
+    "watercolor style, teal-and-amber palette, soft window light, 85mm"
+)
+
+FORMULA_LINES = [
+    "ONE FORMULA, SAME FACE",
+    "LOCK (paste verbatim): [name, age, face, hair, eyes, mark, style, palette, light/lens].",
+    "TEMPLATE: Portrait of [LOCK], wearing [outfit], in [scene], [expression], same face.",
+    f"Example lock: {LOCK_BLOCK}.",
+    "1) Mara [lock], yellow raincoat, rainy bookshop, laughing, same face.",
+    "2) Mara [lock], navy suit, rooftop garden, calm half-smile, same face.",
+    "3) Mara [lock], cream sweater, dawn kitchen, sleepy smile, same face.",
+    "Swap [lock] for the full block; change only outfit, scene, expression.",
+    "CHECKLIST: Likeness drift? Re-paste lock first, cut scene detail. Light mismatch? Repeat locked light/lens last. Palette creep? Delete new colors, restate palette. One slot at a time; reuse seed/reference if available.",
 ]
-CHECK_LINE = "CHECK: mole and bob unchanged? Light still warm from left? Palette still teal/cream? If any answer is no, regenerate with LOCK first and lower scene detail."
+
+ENTRY = "\n".join(FORMULA_LINES)
 
 
-def audit_formula(blocks):
-    joined = "\n".join(blocks)
-    assert len(joined) <= 950, len(joined)
-    for marker in ("LOCK:", "STYLE:", "TEMPLATE:", "SCENE 3:", "CHECK:"):
-        assert marker in joined, marker
-    assert joined.count("[LOCK][STYLE]") == 3
-    if "mole" not in joined or "camera-left" not in joined:
-        raise ValueError("identity anchor or light direction went missing")
-    return joined
+def audit_formula(text: str) -> str:
+    if len(text) > 950:
+        raise ValueError("formula exceeds 950 characters")
+    for marker in ("LOCK", "TEMPLATE", "CHECKLIST", "Mara"):
+        if marker not in text:
+            raise ValueError(f"formula missing {marker}")
+    if text.count("same face") < 4:
+        raise ValueError("each scene must repeat the same-face anchor")
+    if text.endswith("\n"):
+        raise ValueError("formula must not end with a newline")
+    return text
 
 
-def main():
-    formula = audit_formula([LOCK_BLOCK, STYLE_BLOCK, TEMPLATE_LINE, *SCENE_LINES, CHECK_LINE])
+def emit_formula() -> None:
+    body = audit_formula(ENTRY)
     try:
-        with open("/output/entry.txt", "w", encoding="utf-8") as out:
-            out.write(formula)
+        os.makedirs("/output", exist_ok=True)
+        with open("/output/entry.txt", "w", encoding="utf-8") as sink:
+            sink.write(body)
     except OSError:
-        with open("./entry.txt", "w", encoding="utf-8") as out:
-            out.write(formula)
+        with open("./entry.txt", "w", encoding="utf-8") as sink:
+            sink.write(body)
 
 
 if __name__ == "__main__":
-    main()
+    emit_formula()
